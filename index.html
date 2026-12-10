@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASAMA 2027 - QR Check-in</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f3f5;
+      margin: 0;
+      padding: 25px 15px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 450px;
+      margin: 20px auto;
+      padding: 25px 20px;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 4px 15px #0001;
+    }
+
+    h2 {
+      color: #316849;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #777;
+      margin-bottom: 25px;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 9px;
+      background: #316849;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+
+    #reader {
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    #message {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .error {
+      background: #ffe5e5;
+      color: #c62828;
+    }
+
+    .success {
+      background: #e3f5e8;
+      color: #24643b;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>ASAMA 2027</h2>
+
+  <div class="subtitle">
+    GUEST CHECK-IN SYSTEM<br>
+    SPRING BANQUET
+  </div>
+
+  <button id="startButton" onclick="startScanner()">
+    BẮT ĐẦU QUÉT QR
+  </button>
+
+  <div id="reader"></div>
+
+  <div id="message">
+    Vui lòng nhấn BẮT ĐẦU QUÉT QR.
+  </div>
+
+</div>
+
+<script>
+  let scanner = null;
+  let scanning = false;
+
+  function showMessage(text, type) {
+    const el = document.getElementById("message");
+    el.textContent = text;
+    el.className = type || "";
+  }
+
+  async function startScanner() {
+
+    if (scanning) return;
+
+    try {
+
+      if (!navigator.mediaDevices ||
+          !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Trình duyệt không hỗ trợ camera.");
+      }
+
+      const permission =
+        await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" }
+        });
+
+      permission.getTracks().forEach(track => track.stop());
+
+      if (!scanner) {
+        scanner = new Html5Qrcode("reader");
+      }
+
+      scanning = true;
+
+      await scanner.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 240, height: 240 }
+        },
+        async (decodedText) => {
+
+          showMessage(
+            "ĐÃ QUÉT ĐƯỢC QR: " + decodedText,
+            "success"
+          );
+
+          await scanner.stop();
+          scanning = false;
+
+          document.getElementById("startButton")
+            .textContent = "QUÉT MÃ TIẾP THEO";
+        }
+      );
+
+      showMessage(
+        "Camera đã bật. Vui lòng đưa mã QR vào khung.",
+        "success"
+      );
+
+    } catch (error) {
+
+      scanning = false;
+
+      showMessage(
+        "LỖI CAMERA: " + error.message,
+        "error"
+      );
+
+    }
+  }
+</script>
+
+</body>
+</html>
