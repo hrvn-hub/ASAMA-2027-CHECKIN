@@ -342,46 +342,50 @@
     }
   }
 
-  function displayGuest(guest) {
-    const card = document.getElementById("guestCard");
-    card.classList.remove("hidden");
+ function displayGuest(guest) {
+  const card = document.getElementById("guestCard");
+  card.classList.remove("hidden");
 
-    const fields = [
-      ["Guest ID", guest.guestId],
-      ["Company", guest.companyName],
-      ["Guest Name", guest.guestName],
-      ["Role", guest.role],
-      ["Table", guest.table],
-      ["Status", guest.status]
-    ];
+  const fields = [
+    ["Guest ID", guest.guestId],
+    ["Company", guest.companyName],
+    ["Guest Name", guest.guestName],
+    ["Role", guest.role],
+    ["Table", guest.table],
+    ["Status", guest.status]
+  ];
 
-    card.replaceChildren();
+  card.replaceChildren();
 
-    fields.forEach(([label, value]) => {
-      const line = document.createElement("div");
-      const strong = document.createElement("strong");
-      strong.textContent = label + ": ";
-      line.append(strong, document.createTextNode(value || "-"));
-      card.appendChild(line);
-    });
+  fields.forEach(([label, value]) => {
+    const line = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = label + ": ";
+    line.append(strong, document.createTextNode(value || "-"));
+    card.appendChild(line);
+  });
 
-    const confirmButton = document.getElementById("confirmButton");
+  const status = String(guest.status || "")
+    .trim()
+    .toLowerCase();
 
-    const status = String(guest.status).trim().toLowerCase();
+  const alreadyCheckedIn = [
+    "đã check-in",
+    "đã check in",
+    "checked-in",
+    "checked in"
+  ].includes(status);
 
-const alreadyCheckedIn =
-  status.includes("đã check-in") ||
-  status === "checked-in" ||
-  status === "checked in";
+  const confirmButton = document.getElementById("confirmButton");
 
-if (alreadyCheckedIn) {
-      confirmButton.classList.add("hidden");
-      showMessage("Khách mời đã check-in trước đó.", "error");
-    } else {
-      confirmButton.classList.remove("hidden");
-      showMessage("Đã tìm thấy khách mời. Vui lòng kiểm tra thông tin.", "success");
-    }
+  if (alreadyCheckedIn) {
+    confirmButton.classList.add("hidden");
+    showMessage("Khách mời đã check-in trước đó.", "error");
+  } else {
+    confirmButton.classList.remove("hidden");
+    showMessage("Đã tìm thấy khách mời. Vui lòng kiểm tra thông tin.", "success");
   }
+}
 
   // Xác nhận check-in
   async function confirmCheckin() {
