@@ -367,8 +367,14 @@
 
     const confirmButton = document.getElementById("confirmButton");
 
-    if (String(guest.status).toLowerCase().includes("check-in") ||
-        String(guest.status).toLowerCase().includes("đã")) {
+    const status = String(guest.status).trim().toLowerCase();
+
+const alreadyCheckedIn =
+  status.includes("đã check-in") ||
+  status === "checked-in" ||
+  status === "checked in";
+
+if (alreadyCheckedIn) {
       confirmButton.classList.add("hidden");
       showMessage("Khách mời đã check-in trước đó.", "error");
     } else {
