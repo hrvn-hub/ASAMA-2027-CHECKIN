@@ -5,7 +5,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ASAMA 2027 - QR Check-in</title>
-
   <script src="https://unpkg.com/html5-qrcode"></script>
 
   <style>
@@ -13,32 +12,35 @@
       font-family: Arial, sans-serif;
       background: #f1f3f5;
       margin: 0;
-      padding: 25px 15px;
+      padding: 20px 12px;
       text-align: center;
     }
 
     .container {
       max-width: 450px;
-      margin: 20px auto;
-      padding: 25px 20px;
+      margin: 15px auto;
+      padding: 24px 18px;
       background: white;
       border-radius: 18px;
       box-shadow: 0 4px 15px #0001;
     }
 
-    h2 {
-      color: #316849;
-      margin-bottom: 8px;
-    }
+    h2 { color: #316849; margin-bottom: 8px; }
+    .subtitle { color: #777; margin-bottom: 22px; }
 
-    .subtitle {
-      color: #777;
-      margin-bottom: 25px;
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 9px;
+      font-size: 16px;
     }
 
     button {
       width: 100%;
-      padding: 15px;
+      padding: 14px;
       border: none;
       border-radius: 9px;
       background: #316849;
@@ -49,56 +51,92 @@
       margin: 8px 0;
     }
 
-    #reader {
-      width: 100%;
-      margin-top: 20px;
-    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .secondary { background: #68756d; }
+    .confirm { background: #1976d2; }
+
+    #reader { width: 100%; margin-top: 15px; }
 
     #message {
-      margin-top: 20px;
-      padding: 15px;
+      margin-top: 16px;
+      padding: 13px;
       border-radius: 8px;
       overflow-wrap: anywhere;
+      background: #f1f3f5;
+      color: #444;
     }
 
-    .error {
-      background: #ffe5e5;
-      color: #c62828;
+    .error { background: #ffe5e5 !important; color: #c62828 !important; }
+    .success { background: #e3f5e8 !important; color: #24643b !important; }
+
+    .guest-card {
+      text-align: left;
+      background: #f5f8f6;
+      border-radius: 10px;
+      padding: 15px;
+      margin-top: 15px;
+      line-height: 1.8;
     }
 
-    .success {
-      background: #e3f5e8;
-      color: #24643b;
-    }
+    .hidden { display: none; }
+    .guest-card strong { color: #316849; }
   </style>
 </head>
 
 <body>
-
 <div class="container">
 
   <h2>ASAMA 2027</h2>
-
   <div class="subtitle">
     GUEST CHECK-IN SYSTEM<br>
     SPRING BANQUET
   </div>
 
-  <button id="startButton" onclick="startScanner()">
-    BẮT ĐẦU QUÉT QR
-  </button>
+  <section id="loginSection">
+    <input id="pinInput" type="password"
+      placeholder="Nhập mã PIN ban tổ chức">
+    <button id="loginButton" onclick="login()">
+      ĐĂNG NHẬP
+    </button>
+  </section>
 
-  <div id="reader"></div>
+  <section id="checkinSection" class="hidden">
+    <button id="startButton" onclick="startScanner()">
+      BẮT ĐẦU QUÉT QR
+    </button>
+
+    <div id="reader"></div>
+
+    <div id="guestCard" class="guest-card hidden"></div>
+
+    <button id="confirmButton" class="confirm hidden"
+      onclick="confirmCheckin()">
+      XÁC NHẬN CHECK-IN
+    </button>
+
+    <button class="secondary" onclick="logout()">
+      ĐĂNG XUẤT
+    </button>
+  </section>
 
   <div id="message">
-    Vui lòng nhấn BẮT ĐẦU QUÉT QR.
+    Vui lòng đăng nhập để bắt đầu.
   </div>
-
 </div>
 
+<iframe name="postFrame" class="hidden"></iframe>
+
 <script>
+  // Địa chỉ Web App Apps Script của ASAMA
+  const API_URL =
+    "https://script.google.com/macros/s/AKfycbwTPcrgTlI-fn9cCjkkpTvvQX9gdzLFTQE0TSD3-UD8_8kS5BD6JV317whqDycP7oY6og/exec";
+
+  let token = "";
   let scanner = null;
   let scanning = false;
+  let currentGuestId = "";
+  let busy = false;
+  let callbackCount = 0;
 
   function showMessage(text, type) {
     const el = document.getElementById("message");
@@ -106,23 +144,137 @@
     el.className = type || "";
   }
 
-  async function startScanner() {
+  function makeRequestId() {
+    return "ASAMA_" + Date.now() + "_" +
+      Math.random().toString(36).slice(2, 12);
+  }
 
-    if (scanning) return;
+  // Gọi API đọc dữ liệu bằng JSONP
+  function jsonp(params) {
+    return new Promise((resolve, reject) => {
+      const callback = "asamaCallback_" + (++callbackCount);
+      const script = document.createElement("script");
+      const query = new URLSearchParams({
+        ...params,
+        callback: callback
+      });
+
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error("Máy chủ phản hồi quá lâu."));
+      }, 15000);
+
+      function cleanup() {
+        clearTimeout(timeout);
+        delete window[callback];
+        script.remove();
+      }
+
+      window[callback] = (data) => {
+        cleanup();
+        resolve(data);
+      };
+
+      script.onerror = () => {
+        cleanup();
+        reject(new Error("Không kết nối được máy chủ."));
+      };
+
+      script.src = API_URL + "?" + query.toString();
+      document.body.appendChild(script);
+    });
+  }
+
+  // Gửi dữ liệu POST, không đưa PIN vào URL
+  async function postToServer(params) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = API_URL;
+    form.target = "postFrame";
+    form.style.display = "none";
+
+    Object.entries(params).forEach(([key, value]) => {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = key;
+      input.value = value;
+      form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
+  }
+
+  async function pollResult(action, requestId) {
+    for (let i = 0; i < 30; i++) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      const result = await jsonp({
+        action: action,
+        requestId: requestId
+      });
+
+      if (!result.pending) return result;
+    }
+
+    throw new Error("Hết thời gian chờ máy chủ.");
+  }
+
+  // Đăng nhập bằng PIN
+  async function login() {
+    if (busy) return;
+
+    const pin = document.getElementById("pinInput").value.trim();
+
+    if (!pin) {
+      showMessage("Vui lòng nhập mã PIN.", "error");
+      return;
+    }
+
+    busy = true;
+    document.getElementById("loginButton").disabled = true;
+    showMessage("Đang xác thực mã PIN...");
+
+    const requestId = makeRequestId();
 
     try {
+      await postToServer({
+        action: "verifyPin",
+        pin: pin,
+        requestId: requestId
+      });
 
+      const result = await pollResult("pollAuth", requestId);
+
+      if (!result.success) {
+        throw new Error(result.message || "PIN không chính xác.");
+      }
+
+      token = result.token;
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("checkinSection").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+
+      showMessage("Đăng nhập thành công. Có thể bắt đầu quét QR.", "success");
+
+    } catch (error) {
+      showMessage(error.message, "error");
+    } finally {
+      busy = false;
+      document.getElementById("loginButton").disabled = false;
+    }
+  }
+
+  // Bật camera
+  async function startScanner() {
+    if (scanning || busy || !token) return;
+
+    try {
       if (!navigator.mediaDevices ||
           !navigator.mediaDevices.getUserMedia) {
         throw new Error("Trình duyệt không hỗ trợ camera.");
       }
-
-      const permission =
-        await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" }
-        });
-
-      permission.getTracks().forEach(track => track.stop());
 
       if (!scanner) {
         scanner = new Html5Qrcode("reader");
@@ -137,37 +289,151 @@
           qrbox: { width: 240, height: 240 }
         },
         async (decodedText) => {
+          if (busy) return;
 
-          showMessage(
-            "ĐÃ QUÉT ĐƯỢC QR: " + decodedText,
-            "success"
-          );
+          busy = true;
+          await stopScanner();
 
-          await scanner.stop();
-          scanning = false;
-
-          document.getElementById("startButton")
-            .textContent = "QUÉT MÃ TIẾP THEO";
+          currentGuestId = decodedText.trim();
+          await lookupGuest(currentGuestId);
         }
       );
 
-      showMessage(
-        "Camera đã bật. Vui lòng đưa mã QR vào khung.",
-        "success"
-      );
+      showMessage("Camera đã bật. Vui lòng đưa mã QR vào khung.", "success");
 
     } catch (error) {
-
       scanning = false;
-
-      showMessage(
-        "LỖI CAMERA: " + error.message,
-        "error"
-      );
-
+      showMessage("LỖI CAMERA: " + error.message, "error");
     }
   }
-</script>
 
+  async function stopScanner() {
+    if (scanner && scanning) {
+      try {
+        await scanner.stop();
+      } catch (e) {}
+    }
+    scanning = false;
+  }
+
+  // Tra cứu khách mời
+  async function lookupGuest(guestId) {
+    showMessage("Đang tra cứu: " + guestId);
+
+    try {
+      const result = await jsonp({
+        action: "lookup",
+        guestId: guestId,
+        token: token
+      });
+
+      if (!result.valid) {
+        throw new Error(result.message || "Không tìm thấy khách mời.");
+      }
+
+      displayGuest(result);
+
+    } catch (error) {
+      showMessage(error.message, "error");
+      document.getElementById("guestCard").classList.add("hidden");
+      document.getElementById("confirmButton").classList.add("hidden");
+    } finally {
+      busy = false;
+    }
+  }
+
+  function displayGuest(guest) {
+    const card = document.getElementById("guestCard");
+    card.classList.remove("hidden");
+
+    const fields = [
+      ["Guest ID", guest.guestId],
+      ["Company", guest.companyName],
+      ["Guest Name", guest.guestName],
+      ["Role", guest.role],
+      ["Table", guest.table],
+      ["Status", guest.status]
+    ];
+
+    card.replaceChildren();
+
+    fields.forEach(([label, value]) => {
+      const line = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = label + ": ";
+      line.append(strong, document.createTextNode(value || "-"));
+      card.appendChild(line);
+    });
+
+    const confirmButton = document.getElementById("confirmButton");
+
+    if (String(guest.status).toLowerCase().includes("check-in") ||
+        String(guest.status).toLowerCase().includes("đã")) {
+      confirmButton.classList.add("hidden");
+      showMessage("Khách mời đã check-in trước đó.", "error");
+    } else {
+      confirmButton.classList.remove("hidden");
+      showMessage("Đã tìm thấy khách mời. Vui lòng kiểm tra thông tin.", "success");
+    }
+  }
+
+  // Xác nhận check-in
+  async function confirmCheckin() {
+    if (!currentGuestId || !token || busy) return;
+
+    busy = true;
+    const button = document.getElementById("confirmButton");
+    button.disabled = true;
+
+    const requestId = makeRequestId();
+
+    showMessage("Đang cập nhật check-in...");
+
+    try {
+      await postToServer({
+        action: "confirmCheckin",
+        guestId: currentGuestId,
+        token: token,
+        requestId: requestId
+      });
+
+      const result = await pollResult("pollCheckin", requestId);
+
+      if (!result.success) {
+        throw new Error(result.message || "Không thể xác nhận check-in.");
+      }
+
+      showMessage(result.message || "Check-in thành công!", "success");
+
+      // Tra cứu lại để hiển thị trạng thái mới
+      const updated = await jsonp({
+        action: "lookup",
+        guestId: currentGuestId,
+        token: token
+      });
+
+      if (updated.valid) displayGuest(updated);
+
+    } catch (error) {
+      showMessage(error.message, "error");
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  }
+
+  async function logout() {
+    await stopScanner();
+    token = "";
+    currentGuestId = "";
+
+    document.getElementById("checkinSection").classList.add("hidden");
+    document.getElementById("loginSection").classList.remove("hidden");
+    document.getElementById("guestCard").classList.add("hidden");
+    document.getElementById("confirmButton").classList.add("hidden");
+
+    showMessage("Đã đăng xuất. Vui lòng đăng nhập lại.");
+  }
+</script>
 </body>
 </html>
