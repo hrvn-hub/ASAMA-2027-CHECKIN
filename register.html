@@ -41,6 +41,11 @@ input,select{
   padding:12px;margin:10px 0;
 }
 .guest-box label{margin-top:0}
+.conditional-box{
+  border:1px solid #eee;border-radius:8px;
+  padding:12px;margin:10px 0;
+}
+.hidden{display:none!important}
 button.submit{
   width:100%;padding:15px;margin-top:23px;
   background:#9c2028;color:white;border:0;
@@ -88,8 +93,8 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
       <label>Company Name / Tên công ty *</label>
       <input name="companyName" required maxlength="200">
 
-      <label>Company Type / Loại công ty</label>
-      <select name="companyType">
+      <label>Company Type / Loại công ty *</label>
+      <select name="companyType" required>
         <option value="">-- Please select / Vui lòng chọn --</option>
         <option value="Customer">Customer / Khách hàng</option>
         <option value="Supplier">Supplier / Nhà cung cấp</option>
@@ -104,6 +109,24 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
 
       <label>Email *</label>
       <input name="email" type="email" required maxlength="150">
+
+      <label>是否有贊助獎品？ / Có tài trợ quà tặng không? *</label>
+      <select name="hasPrize" id="hasPrize" required>
+        <option value="">-- 請選擇 / Vui lòng chọn --</option>
+        <option value="yes">有 / Có</option>
+        <option value="no">沒有 / Không</option>
+      </select>
+
+      <div id="prizeDetails" class="conditional-box hidden">
+        <label>贊助獎品名稱(如有) / Tên quà tặng (nếu có) *</label>
+        <input name="prizeName" id="prizeName" maxlength="200"
+               placeholder="請輸入獎品名稱 / Nhập tên quà tặng">
+
+        <label>贊助獎品數量(如有) / Số lượng quà tặng (nếu có) *</label>
+        <input name="prizeQuantity" id="prizeQuantity" type="number"
+               min="1" max="100000" step="1"
+               placeholder="請輸入數量 / Nhập số lượng">
+      </div>
     </div>
 
     <div id="addSection" style="display:none">
@@ -153,6 +176,24 @@ const guestCount = document.getElementById("guestCount");
 const guestFields = document.getElementById("guestFields");
 const resultBox = document.getElementById("result");
 const submitBtn = document.getElementById("submitBtn");
+const hasPrize = document.getElementById("hasPrize");
+const prizeDetails = document.getElementById("prizeDetails");
+const prizeName = document.getElementById("prizeName");
+const prizeQuantity = document.getElementById("prizeQuantity");
+
+function updatePrizeFields() {
+  const show = mode === "new" && hasPrize.value === "yes";
+  prizeDetails.classList.toggle("hidden", !show);
+  prizeName.required = show;
+  prizeQuantity.required = show;
+
+  if (!show) {
+    prizeName.value = "";
+    prizeQuantity.value = "";
+  }
+}
+
+hasPrize.addEventListener("change", updatePrizeFields);
 
 function switchMode(value) {
   if (busy) return;
@@ -173,6 +214,8 @@ function switchMode(value) {
   document.querySelector('[name="phone"]').required = mode==="new";
   document.querySelector('[name="email"]').required = mode==="new";
   document.getElementById("registrationCode").required = mode==="add";
+  hasPrize.required = mode==="new";
+  updatePrizeFields();
 
   resultBox.className = "";
   resultBox.style.display = "none";
@@ -343,6 +386,22 @@ form.addEventListener("submit",function(event) {
     return;
   }
 
+  if (mode === "new") {
+    if (!hasPrize.value) {
+      showResult("Vui lòng chọn có hoặc không tài trợ quà tặng.","error");
+      hasPrize.focus();
+      return;
+    }
+    if (hasPrize.value === "yes") {
+      if (!prizeName.value.trim() || !prizeQuantity.value ||
+          !Number.isInteger(Number(prizeQuantity.value)) ||
+          Number(prizeQuantity.value) < 1) {
+        showResult("Vui lòng nhập đầy đủ tên và số lượng quà tặng hợp lệ.","error");
+        return;
+      }
+    }
+  }
+
   const data = new FormData(form);
   const requestId = makeRequestId();
 
@@ -358,6 +417,9 @@ form.addEventListener("submit",function(event) {
     payload.contact = data.get("contact").trim();
     payload.phone = data.get("phone").trim();
     payload.email = data.get("email").trim();
+    payload.hasPrize = data.get("hasPrize");
+    payload.prizeName = data.get("prizeName") || "";
+    payload.prizeQuantity = data.get("prizeQuantity") || "";
   } else {
     payload.registrationCode =
       data.get("registrationCode").trim().toUpperCase();
