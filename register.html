@@ -190,7 +190,7 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
     </button>
   </form>
 
-  <div id="loading">Đang xử lý đăng ký, vui lòng không đóng trang...</div>
+<div id="loading">正在處理登記，請勿關閉此頁面... / Đang xử lý đăng ký, vui lòng không đóng trang...</div>
   <div id="result"></div>
 
   <footer>CÔNG TY TNHH ASAMA YUH JIUN INTERNATIONAL VIỆT NAM</footer>
@@ -416,7 +416,7 @@ function pollRegistration(requestId) {
       let message = data.message || "Đăng ký thành công.";
 
       if (mode === "new" && data.registrationCode) {
-        message += "\nRegistration Code: " + data.registrationCode;
+        message += "\n登記號碼 / Mã đăng ký: " + data.registrationCode;
       }
 
       if (data.emailSent === false) {
