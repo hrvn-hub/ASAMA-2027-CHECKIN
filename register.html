@@ -311,9 +311,6 @@ function renderGuestFields() {
     const nameLabel =
       document.createElement("label");
 
-    nameLabel.textContent =
-      "名稱－職務 / Tên - Chức vụ *";
-
     const input =
       document.createElement("input");
 
@@ -323,10 +320,9 @@ function renderGuestFields() {
     input.maxLength = 150;
 
     input.placeholder =
-      "Ví dụ: Nguyễn Văn A - Giám đốc";
+    "名稱－職務 / Tên - Chức vụ ";
 
     box.appendChild(guestLabel);
-    box.appendChild(nameLabel);
     box.appendChild(input);
 
     guestFields.appendChild(box);
