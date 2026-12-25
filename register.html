@@ -94,13 +94,13 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
   <div class="container">
   <div class="header">
     <h1>ASAMA 2027</h1>
-    <p>SPRING BANQUET · GUEST REGISTRATION</p>
-    <p>Đăng ký khách tham dự tiệc tất niên</p>
+    <p>春酒晚會</p>
+    <p>THƯ MỜI THAM DỰ TIỆC TÂN NIÊN MỪNG XUÂN ĐINH MÙI</p>
   </div>
 
   <div class="tabs">
     <button class="tab active" id="newTab" type="button" onclick="switchMode('new')">
-      NEW REGISTRATION
+      新登記 / ĐĂNG KÝ MỚI
     </button>
     <button class="tab" id="addTab" type="button" onclick="switchMode('add')">
       ADD GUESTS
@@ -109,26 +109,26 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
 
   <form id="registrationForm">
     <div id="newSection">
-      <div class="section-title">COMPANY INFORMATION / THÔNG TIN CÔNG TY</div>
+      <div class="section-title">公司資訊 / THÔNG TIN CÔNG TY</div>
 
-      <label>Company Name / Tên công ty *</label>
+      <label>公司名稱 / Tên công ty *</label>
       <input name="companyName" required maxlength="200">
 
-      <label>Company Type / Loại công ty *</label>
+      <label>	公司類型 / Loại công ty *</label>
       <select name="companyType" required>
-        <option value="">-- Please select / Vui lòng chọn --</option>
-        <option value="Customer">Customer / Khách hàng</option>
-        <option value="Supplier">Supplier / Nhà cung cấp</option>
-        <option value="Other">Other / Khác</option>
+        <option value="">-- 請選擇 / Vui lòng chọn --</option>
+        <option value="Customer">客戶 / Khách hàng</option>
+        <option value="Supplier">供應商 / Nhà cung cấp</option>
+        <option value="Other">其他 / Khác</option>
       </select>
 
-      <label>Contact Person / Người liên hệ *</label>
+      <label>聯絡人 / Người liên hệ *</label>
       <input name="contact" required maxlength="150">
 
-      <label>Phone Number / Số điện thoại *</label>
+      <label>	電話號碼 / Số điện thoại *</label>
       <input name="phone" required maxlength="30">
 
-      <label>Email *</label>
+      <label>	郵件 /Email *</label>
       <input name="email" type="email" required maxlength="150">
 
       <label>是否有贊助獎品？ / Có tài trợ quà tặng không? *</label>
@@ -151,7 +151,7 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
     </div>
 
     <div id="addSection" style="display:none">
-      <div class="section-title">REGISTRATION INFORMATION / THÔNG TIN ĐĂNG KÝ</div>
+      <div class="section-title">參與者資訊 / THÔNG TIN KHÁCH THAM DỰ</div>
       <label>Registration Code / Mã đăng ký *</label>
       <input name="registrationCode" id="registrationCode"
              placeholder="AS27-R-..." maxlength="40">
@@ -172,7 +172,7 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
 
 <div id="guestDetails" style="display:none">
 
-  <label>Number of Guests / Số lượng khách *</label>
+  <label>參與人數 / Số lượng khách *</label>
 
   <input type="number" id="guestCount"
          min="1" max="100">
@@ -180,14 +180,14 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
   <div id="guestFields"></div>
 
   <p class="note">
-    Vui lòng nhập đầy đủ họ tên và chức vụ của từng khách.
-    Không nhập trùng tên.
+    請輸入每位客人的全名及職稱。請勿重複輸入姓名。
+    Vui lòng nhập đầy đủ họ tên từng khách. Không nhập trùng tên khách trong cùng môt lần đăng ký
   </p>
 
 </div>
 
     <button class="submit" id="submitBtn" type="submit">
-      SUBMIT REGISTRATION / GỬI ĐĂNG KÝ
+      提交登記 / GỬI ĐĂNG KÝ
     </button>
   </form>
 
