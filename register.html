@@ -345,11 +345,14 @@ function updateAttendance() {
   guestCount.required = attending;
 
   if (attending) {
-    renderGuestFields();
-  } else {
-    guestFields.innerHTML = "";
-    guestCount.value = "";
+  if (guestCount.value === "") {
+    guestCount.value = "1";
   }
+  renderGuestFields();
+} else {
+  guestFields.innerHTML = "";
+  guestCount.value = "1";
+}
 }
 
 willAttend.addEventListener(
