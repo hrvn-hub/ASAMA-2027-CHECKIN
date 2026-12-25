@@ -183,8 +183,6 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
   </p>
 
 </div>
-      Vui lòng nhập đầy đủ họ tên từng khách. Không nhập trùng tên trong cùng một lần đăng ký.
-    </p>
 
     <button class="submit" id="submitBtn" type="submit">
       SUBMIT REGISTRATION / GỬI ĐĂNG KÝ
@@ -211,6 +209,9 @@ let pollCount = 0;
 
 const form = document.getElementById("registrationForm");
 const guestCount = document.getElementById("guestCount");
+const willAttend = document.getElementById("willAttend");
+const guestDetails = document.getElementById("guestDetails");
+const attendanceChoice = document.getElementById("attendanceChoice");
 const guestFields = document.getElementById("guestFields");
 const resultBox = document.getElementById("result");
 const submitBtn = document.getElementById("submitBtn");
@@ -254,72 +255,112 @@ function switchMode(value) {
   document.getElementById("registrationCode").required = mode==="add";
   hasPrize.required = mode==="new";
   updatePrizeFields();
+  updateAttendance();
 
   resultBox.className = "";
   resultBox.style.display = "none";
 }
 
 function renderGuestFields() {
-  let count = Number(guestCount.value);
 
-  if (!Number.isInteger(count) || count < 1 || count > 100) {
+  const attending =
+    mode === "add" || willAttend.value === "yes";
+
+  if (!attending) {
+    guestFields.innerHTML = "";
+    return;
+  }
+
+  const count = Number(guestCount.value);
+
+  if (!Number.isInteger(count) ||
+      count < 1 || count > 100) {
+
     guestFields.innerHTML =
-      '<p class="note" style="color:#a02020">Số lượng khách phải từ 1 đến 100.</p>';
+      '<p class="note" style="color:red">' +
+      'Số lượng khách phải từ 1 đến 100.</p>';
+
     return;
   }
 
   guestFields.innerHTML = "";
 
-  for (let i=1;i<=count;i++) {
+  const chineseNumbers = [
+    "一","二","三","四","五",
+    "六","七","八","九","十"
+  ];
+
+  for (let i = 1; i <= count; i++) {
+
     const box = document.createElement("div");
     box.className = "guest-box";
 
-    const label = document.createElement("label");
-    const chineseNumbers = ["一","二","三","四","五","六","七","八","九","十"];
+    const guestLabel =
+      document.createElement("label");
 
-label.textContent =
-  "客人" + (chineseNumbers[i-1] || i) +
-  " / Khách tham dự " + i + " *";
+    guestLabel.textContent =
+      "客人" + (chineseNumbers[i - 1] || i) +
+      " / Khách tham dự " + i + " *";
 
-    const input = document.createElement("input");
+    const nameLabel =
+      document.createElement("label");
+
+    nameLabel.textContent =
+      "名稱－職務 / Tên - Chức vụ *";
+
+    const input =
+      document.createElement("input");
+
     input.type = "text";
     input.name = "guestName";
     input.required = true;
     input.maxLength = 150;
-    input.placeholder = "Enter full name / Nhập họ tên";
 
-const positionLabel = document.createElement("label");
-positionLabel.textContent = "職務 / Chức vụ *";
+    input.placeholder =
+      "Ví dụ: Nguyễn Văn A - Giám đốc";
 
-const positionInput = document.createElement("input");
-positionInput.type = "text";
-positionInput.name = "guestPosition";
-positionInput.required = true;
-positionInput.maxLength = 150;
-positionInput.placeholder = "Enter position / Nhập chức vụ";
+    box.appendChild(guestLabel);
+    box.appendChild(nameLabel);
+    box.appendChild(input);
 
-input.placeholder = "Enter full name / Nhập họ tên";
-
-box.appendChild(label);
-box.appendChild(input);
-box.appendChild(positionLabel);
-box.appendChild(positionInput);
-guestFields.appendChild(box);
+    guestFields.appendChild(box);
   }
 }
 
-guestCount.addEventListener("input",renderGuestFields);
-  const willAttend = document.getElementById("willAttend");
-const guestDetails = document.getElementById("guestDetails");
-
 function updateAttendance() {
-  const attending = willAttend.value === "yes";
 
-  guestDetails.style.display = attending ? "block" : "none";
+  const attending =
+    mode === "add" || willAttend.value === "yes";
+
+  attendanceChoice.style.display =
+    mode === "new" ? "block" : "none";
+
+  willAttend.required = mode === "new";
+
+  guestDetails.style.display =
+    attending ? "block" : "none";
+
   guestCount.required = attending;
 
   if (attending) {
     renderGuestFields();
+  } else {
+    guestFields.innerHTML = "";
+    guestCount.value = "";
+  }
+}
+
+willAttend.addEventListener(
+  "change",
+  updateAttendance
+);
+
+guestCount.addEventListener(
+  "input",
+  renderGuestFields
+);
+
+updateAttendance();
   } else {
     guestFields.innerHTML = "";
     guestCount.value = "1";
@@ -436,11 +477,20 @@ form.addEventListener("submit",function(event) {
 
   if (!form.reportValidity()) return;
 
-  const count = Number(guestCount.value);
-  if (!Number.isInteger(count) || count < 1 || count > 100) {
-    showResult("Số lượng khách phải từ 1 đến 100.","error");
-    return;
-  }
+const attending =
+  mode === "add" || willAttend.value === "yes";
+
+const count = attending
+  ? Number(guestCount.value)
+  : 0;
+
+if (
+  attending &&
+  (!Number.isInteger(count) || count < 1 || count > 100)
+) {
+  showResult("Số lượng khách phải từ 1 đến 100.","error");
+  return;
+}
 
   const names = Array.from(
     document.querySelectorAll('[name="guestName"]')
@@ -479,11 +529,12 @@ form.addEventListener("submit",function(event) {
   const data = new FormData(form);
   const requestId = makeRequestId();
 
-  const payload = {
-    action: mode === "new" ? "registerNew" : "addGuests",
-    requestId: requestId,
-    names: JSON.stringify(names)
-  };
+const payload = {
+  action: mode === "new" ? "registerNew" : "addGuests",
+  requestId: requestId,
+  names: JSON.stringify(names),
+  willAttend: attending ? "yes" : "no"
+};
 
   if (mode === "new") {
     payload.companyName = data.get("companyName").trim();
