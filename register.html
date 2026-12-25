@@ -172,8 +172,8 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
 
   <label>Number of Guests / Số lượng khách *</label>
 
-<input type="number" id="guestCount"
-       min="1" max="100">
+  <input type="number" id="guestCount"
+         min="1" max="100">
 
   <div id="guestFields"></div>
 
@@ -271,6 +271,11 @@ function renderGuestFields() {
     return;
   }
 
+  if (!guestCount.value) {
+    guestFields.innerHTML = "";
+    return;
+  }
+
   const count = Number(guestCount.value);
 
   if (!Number.isInteger(count) ||
@@ -355,6 +360,12 @@ willAttend.addEventListener(
   updateAttendance
 );
 
+guestCount.addEventListener(
+  "input",
+  renderGuestFields
+);
+
+updateAttendance();
 
 function showResult(message,type) {
   resultBox.className = type;
