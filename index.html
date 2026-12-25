@@ -167,20 +167,14 @@ async function startScanner(){
       return {width:size,height:size};
     }};
     const onScan=decoded=>{
-      if(scanAccepted) return;
+      if(!scanning || scanAccepted) return;
       scanAccepted=true;
       void handleScan(decoded);
     };
     const onError=()=>{};
-    try{
-      await scanner.start({facingMode:{ideal:"environment"}},config,onScan,onError);
-    }catch(firstError){
-      if(firstError?.name==="NotAllowedError" || firstError?.name==="NotReadableError") throw firstError;
-      const cameras=await Html5Qrcode.getCameras();
-      if(!cameras.length) throw firstError;
-      const back=cameras.find(c=>/back|rear|environment/i.test(c.label));
-      await scanner.start((back || cameras[cameras.length-1]).id,config,onScan,onError);
-    }
+    // Chỉ gọi start một lần trên mỗi đối tượng scanner. Gọi start lại
+    // sau khi lần đầu thất bại có thể làm bộ chuyển trạng thái bị khóa.
+    await scanner.start({facingMode:"environment"},config,onScan,onError);
     scanning=true;
     $("startButton").textContent="DỪNG CAMERA";
     showMessage("Camera đã bật. Đưa mã QR vào khung.","success");
