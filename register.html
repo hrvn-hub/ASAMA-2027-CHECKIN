@@ -41,6 +41,8 @@ input,select{
   padding:12px;margin:10px 0;
 }
 .guest-box label{margin-top:0}
+.guest-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.guest-inputs{grid-template-columns:1fr}}
 .conditional-box{
   border:1px solid #eee;border-radius:8px;
   padding:12px;margin:10px 0;
@@ -180,7 +182,7 @@ footer{text-align:center;color:#999;font-size:12px;margin-top:25px}
 
   <p class="note">
     請輸入每位客人的全名及職稱。請勿重複輸入姓名。
-    Vui lòng nhập đầy đủ họ tên từng khách. Không nhập trùng tên khách trong cùng môt lần đăng ký
+    Vui lòng nhập đầy đủ họ tên và chức vụ từng khách. Không nhập trùng tên khách trong cùng một lần đăng ký.
   </p>
 
 </div>
@@ -308,22 +310,25 @@ function renderGuestFields() {
       "客人" + (chineseNumbers[i - 1] || i) +
       " / Khách tham dự " + i + " *";
 
-    const nameLabel =
-      document.createElement("label");
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.name = "guestName";
+    nameInput.required = true;
+    nameInput.maxLength = 150;
+    nameInput.placeholder = "姓名 / Họ và tên";
 
-    const input =
-      document.createElement("input");
+    const positionInput = document.createElement("input");
+    positionInput.type = "text";
+    positionInput.name = "guestPosition";
+    positionInput.required = true;
+    positionInput.maxLength = 150;
+    positionInput.placeholder = "職務 / Chức vụ";
 
-    input.type = "text";
-    input.name = "guestName";
-    input.required = true;
-    input.maxLength = 150;
-
-    input.placeholder =
-    "名稱－職務 / Tên - Chức vụ ";
-
+    const fields = document.createElement("div");
+    fields.className = "guest-inputs";
+    fields.append(nameInput, positionInput);
     box.appendChild(guestLabel);
-    box.appendChild(input);
+    box.appendChild(fields);
 
     guestFields.appendChild(box);
   }
@@ -487,16 +492,19 @@ if (
 }
 
   const names = Array.from(
-    document.querySelectorAll('[name="guestName"]')
-  ).map(input => input.value.trim());
+    guestFields.querySelectorAll(".guest-box")
+  ).map(box => ({
+    name: box.querySelector('[name="guestName"]').value.trim(),
+    position: box.querySelector('[name="guestPosition"]').value.trim()
+  }));
 
-  if (names.some(name => !name)) {
-    showResult("Vui lòng nhập đầy đủ họ tên khách.","error");
+  if (names.some(guest => !guest.name || !guest.position)) {
+    showResult("請輸入每位賓客的姓名及職務。\\nVui lòng nhập đầy đủ họ tên và chức vụ của từng khách.","error");
     return;
   }
 
-  const normalized = names.map(name =>
-    name.toLocaleLowerCase().replace(/\s+/g," ").trim()
+  const normalized = names.map(guest =>
+    guest.name.toLocaleLowerCase().replace(/\\s+/g," ").trim()
   );
 
   if (new Set(normalized).size !== names.length) {
